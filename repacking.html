@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batch Pallet & Material Assignment</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        slateDark: '#0f172a'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for smooth enterprise table experience */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Custom checkbox styling */
+        .custom-checkbox {
+            appearance: none;
+            background-color: #fff;
+            margin: 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.125rem;
+            height: 1.125rem;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 0.25rem;
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+        }
+        .custom-checkbox:hover {
+            border-color: #3b82f6;
+        }
+        .custom-checkbox:checked {
+            background-color: #2563eb;
+            border-color: #2563eb;
+        }
+        .custom-checkbox:checked::before {
+            content: "";
+            width: 0.65rem;
+            height: 0.65rem;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+            background-color: white;
+        }
+        .custom-checkbox:indeterminate {
+            background-color: #2563eb;
+            border-color: #2563eb;
+        }
+        .custom-checkbox:indeterminate::before {
+            content: "";
+            width: 0.6rem;
+            height: 0.15rem;
+            background-color: white;
+            border-radius: 1px;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-modal {
+            animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-900/80 min-h-screen flex items-center justify-center p-2 sm:p-4 md:p-6 font-sans text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Main Modal Container -->
+    <div id="main-modal" class="bg-white w-full max-w-[1040px] rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col max-h-[94vh] animate-modal">
+        
+        <!-- 1. Modal Header -->
+        <header class="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white">
+            <div class="flex items-start sm:items-center gap-3.5">
+                <!-- Blue Cube Icon Badge -->
+                <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0 shadow-xs">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-[19px] font-bold text-slate-800 tracking-tight leading-snug">
+                        Batch Pallet & Material Assignment
+                    </h1>
+                    <p class="text-xs sm:text-[13.5px] text-slate-500 mt-0.5">
+                        Filter pallets by range, reassign mineral wool materials, and print labels
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Controls: Batch Pill + Close Button -->
+            <div class="flex items-center justify-between sm:justify-end gap-3 self-end sm:self-center">
+                <div class="bg-[#0f172a] text-white pl-3.5 pr-2 py-1.5 rounded-xl flex items-center gap-2.5 shadow-sm border border-slate-800">
+                    <span class="text-[11px] font-semibold tracking-wider text-slate-300 uppercase flex items-center gap-1.5">
+                        <span class="text-slate-400 font-mono text-xs">#</span> BATCH NO.
+                    </span>
+                    <span class="bg-slate-800/90 border border-slate-700/80 text-amber-400 font-mono font-bold text-xs sm:text-[13px] px-2.5 py-0.5 rounded-md tracking-wider">
+                        04821
+                    </span>
+                </div>
+                <button onclick="handleCloseModal()" title="Close modal" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. Filter Controls Section -->
+        <section class="px-6 pt-4 pb-3 bg-white space-y-3.5 border-b border-slate-100">
+            <!-- Pallet Number Range -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Pallet Number Range
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- From Input -->
+                    <div class="relative flex items-center rounded-lg border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 transition-all">
+                        <span class="pl-3.5 pr-2 text-xs font-medium text-slate-400 select-none">From</span>
+                        <input 
+                            type="text" 
+                            id="filter-from" 
+                            value="0001" 
+                            placeholder="0001"
+                            maxlength="4"
+                            class="w-full py-2 pr-3 text-sm font-mono text-slate-700 placeholder-slate-400 bg-transparent focus:outline-none"
+                        />
+                    </div>
+                    <!-- To Input -->
+                    <div class="relative flex items-center rounded-lg border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 transition-all">
+                        <span class="pl-3.5 pr-2 text-xs font-medium text-slate-400 select-none">To</span>
+                        <input 
+                            type="text" 
+                            id="filter-to" 
+                            value="0014" 
+                            placeholder="0014"
+                            maxlength="4"
+                            class="w-full py-2 pr-3 text-sm font-mono text-slate-700 placeholder-slate-400 bg-transparent focus:outline-none"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Material Search -->
+            <div>
+                <label for="filter-search" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Material (7-Digit Code or Description)
+                </label>
+                <div class="relative flex items-center rounded-lg border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 transition-all">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 ml-3.5 shrink-0"></i>
+                    <input 
+                        type="text" 
+                        id="filter-search" 
+                        placeholder="Search e.g. 1045820 or Acoustic Slab..."
+                        class="w-full py-2 px-3 text-sm text-slate-700 placeholder-slate-400 bg-transparent focus:outline-none"
+                    />
+                    <button id="clear-search-x" onclick="clearSearchInput()" class="hidden pr-3 text-slate-400 hover:text-slate-600 cursor-pointer">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Clear Filters Full-Width Button -->
+            <button 
+                id="btn-clear-filters"
+                onclick="resetAllFilters()"
+                class="w-full py-2 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-600 font-medium text-xs sm:text-[13px] flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
+            >
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-slate-500"></i>
+                <span>Clear Filters</span>
+            </button>
+
+            <!-- Summary & Bulk Selection Bar -->
+            <div class="pt-1 flex items-center justify-between text-xs sm:text-[13px]">
+                <div class="text-slate-500">
+                    Showing <span id="showing-count" class="font-bold text-slate-800">14</span> pallets
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="selectAllVisible()" class="font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer transition-colors">
+                        Select All
+                    </button>
+                    <span class="text-slate-200 select-none">|</span>
+                    <button onclick="deselectAllVisible()" class="font-medium text-slate-500 hover:text-slate-700 hover:underline cursor-pointer transition-colors">
+                        Deselect All
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Interactive Data Table -->
+        <div class="overflow-y-auto overflow-x-auto flex-1 bg-white min-h-[280px]">
+            <table class="w-full text-left border-collapse min-w-[760px]">
+                <thead class="bg-slate-50/90 sticky top-0 z-10 border-b border-slate-200/80 backdrop-blur-xs">
+                    <tr class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <th class="py-3 pl-6 pr-3 w-12">
+                            <input 
+                                type="checkbox" 
+                                id="header-checkbox" 
+                                onchange="toggleHeaderCheckbox(this)"
+                                class="custom-checkbox"
+                                title="Select / Deselect visible pallets"
+                            />
+                        </th>
+                        <th class="py-3 px-3 w-32">PALLET NO.</th>
+                        <th class="py-3 px-3 w-36">MATERIAL CODE</th>
+                        <th class="py-3 px-3">MATERIAL DESCRIPTION (MINERAL WOOL)</th>
+                        <th class="py-3 pl-3 pr-6 text-right w-56">LINE ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody id="pallet-table-body" class="divide-y divide-slate-100 text-sm">
+                    <!-- Rows rendered dynamically by JS -->
+                </tbody>
+            </table>
+
+            <!-- Empty State when no filters match -->
+            <div id="empty-state" class="hidden py-14 px-6 text-center">
+                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="package-search" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-sm font-semibold text-slate-800">No matching pallets found</h3>
+                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    Try adjusting the pallet number range or clearing your material search query.
+                </p>
+                <button onclick="resetAllFilters()" class="mt-4 px-3.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+                    Reset Filters
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. Modal Footer Bar -->
+        <footer class="px-6 py-4 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Selected Status Counter -->
+            <div class="flex items-center gap-2.5 text-xs sm:text-[13.5px] text-slate-600">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block transition-colors"></span>
+                <span>
+                    <strong id="selected-count" class="font-bold text-slate-900">3</strong> pallets selected of <span id="total-count" class="font-medium text-slate-700">14</span>
+                </span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-end gap-2.5">
+                <button 
+                    onclick="handleCloseModal()"
+                    class="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium text-xs sm:text-sm transition-colors cursor-pointer shadow-2xs"
+                >
+                    Cancel
+                </button>
+                <button 
+                    id="btn-print-selected"
+                    onclick="openPrintModalForSelected()"
+                    class="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium text-xs sm:text-sm flex items-center gap-2 transition-colors cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
+                    <span>Print Selected</span>
+                </button>
+                <button 
+                    id="btn-confirm-selection"
+                    onclick="openConfirmModal()"
+                    class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer shadow-sm shadow-blue-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <i data-lucide="check" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span>Confirm Selection</span>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SECONDARY MODAL 1: REASSIGN MATERIAL MODAL                            -->
+    <!-- ===================================================================== -->
+    <div id="reassign-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">Reassign Mineral Wool Material</h3>
+                        <p class="text-xs text-slate-500">Target Pallet: <span id="reassign-pallet-label" class="font-mono font-bold text-slate-700">PLT 0004</span></p>
+                    </div>
+                </div>
+                <button onclick="closeReassignModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Standard Catalog Material</label>
+                    <div id="catalog-list" class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <div class="pt-1 border-t border-slate-100">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Or Enter Custom 7-Digit Code & Description</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input type="text" id="custom-mat-code" maxlength="7" placeholder="e.g. 1045820" class="px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500">
+                        <input type="text" id="custom-mat-desc" placeholder="Material description..." class="sm:col-span-2 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button onclick="closeReassignModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+                    Cancel
+                </button>
+                <button onclick="saveMaterialReassignment()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer shadow-xs">
+                    Apply Material
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SECONDARY MODAL 2: PRINT LABEL PREVIEW MODAL                          -->
+    <!-- ===================================================================== -->
+    <div id="print-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">Thermal Label Print Preview</h3>
+                        <p id="print-modal-subtitle" class="text-xs text-slate-500">100mm × 150mm Logistics Pallet Tag</p>
+                    </div>
+                </div>
+                <button onclick="closePrintModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="print-labels-container" class="p-5 bg-slate-100/80 max-h-[60vh] overflow-y-auto space-y-3">
+                <!-- Thermal labels rendered here -->
+            </div>
+
+            <div class="px-5 py-3.5 bg-white border-t border-slate-100 flex items-center justify-end gap-2">
+                <button onclick="closePrintModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+                    Close
+                </button>
+                <button onclick="triggerSpoolerPrint()" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>Send to Zebra Printer</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SECONDARY MODAL 3: CONFIRM SELECTION SUMMARY MODAL                    -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+            <div class="p-6 text-center">
+                <div class="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3.5">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-800">Batch Assignment Confirmed</h3>
+                <p class="text-xs text-slate-500 mt-1">
+                    Batch <span class="font-mono font-bold text-slate-700">#04821</span> has been updated with <span id="confirm-count-text" class="font-bold text-slate-800">3</span> selected pallets.
+                </p>
+
+                <div id="confirm-summary-list" class="mt-4 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-left max-h-44 overflow-y-auto space-y-2 text-xs">
+                    <!-- Summary items -->
+                </div>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button onclick="closeConfirmModal()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-xs font-medium">
+        <span id="toast-icon" class="text-emerald-400">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+        </span>
+        <span id="toast-message">Action completed</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. INITIAL DATA (14 Pallets: PLT 0001 to PLT 0014)
+        // PLT 0004 - PLT 0009 match the exact codes & descriptions in the screenshot
+        // =========================================================================
+        const materialCatalog = [
+            { code: '1045820', description: 'Acoustic Mineral Wool Partition Slab 50mm' },
+            { code: '1045912', description: 'Rock Mineral Wool Fire-Rated Roll 100mm Foil Faced' },
+            { code: '2084105', description: 'Mineral Wool Pipe Section Insulation 60×30mm' },
+            { code: '2084390', description: 'Glass Mineral Wool Loft Insulation Roll 150mm' },
+            { code: '3091204', description: 'Mineral Wool Facade Thermal Board 80mm - Water Repellent' },
+            { code: '3091588', description: 'Stone Mineral Wool Cavity Wall Batt 75mm' },
+            { code: '4012095', description: 'High-Density Mineral Wool Roof Board 120mm' },
+            { code: '4012740', description: 'Mineral Wool HVAC Duct Wrap 40mm Reinforced Foil' }
+        ];
+
+        let pallets = [
+            { id: 1,  palletNo: '0001', code: '1045820', description: 'Acoustic Mineral Wool Partition Slab 50mm', selected: true },
+            { id: 2,  palletNo: '0002', code: '1045820', description: 'Acoustic Mineral Wool Partition Slab 50mm', selected: true },
+            { id: 3,  palletNo: '0003', code: '1045912', description: 'Rock Mineral Wool Fire-Rated Roll 100mm Foil Faced', selected: true },
+            { id: 4,  palletNo: '0004', code: '1045912', description: 'Rock Mineral Wool Fire-Rated Roll 100mm Foil Faced', selected: false },
+            { id: 5,  palletNo: '0005', code: '2084105', description: 'Mineral Wool Pipe Section Insulation 60×30mm', selected: false },
+            { id: 6,  palletNo: '0006', code: '2084390', description: 'Glass Mineral Wool Loft Insulation Roll 150mm', selected: false },
+            { id: 7,  palletNo: '0007', code: '3091204', description: 'Mineral Wool Facade Thermal Board 80mm - Water Repellent', selected: false },
+            { id: 8,  palletNo: '0008', code: '3091204', description: 'Mineral Wool Facade Thermal Board 80mm - Water Repellent', selected: false },
+            { id: 9,  palletNo: '0009', code: '3091588', description: 'Stone Mineral Wool Cavity Wall Batt 75mm', selected: false },
+            { id: 10, palletNo: '0010', code: '3091588', description: 'Stone Mineral Wool Cavity Wall Batt 75mm', selected: false },
+            { id: 11, palletNo: '0011', code: '4012095', description: 'High-Density Mineral Wool Roof Board 120mm', selected: false },
+            { id: 12, palletNo: '0012', code: '4012095', description: 'High-Density Mineral Wool Roof Board 120mm', selected: false },
+            { id: 13, palletNo: '0013', code: '4012740', description: 'Mineral Wool HVAC Duct Wrap 40mm Reinforced Foil', selected: false },
+            { id: 14, palletNo: '0014', code: '2084390', description: 'Glass Mineral Wool Loft Insulation Roll 150mm', selected: false },
+        ];
+
+        // State variables
+        let filterFrom = '0001';
+        let filterTo = '0014';
+        let filterSearch = '';
+        let activeReassignPalletId = null;
+        let selectedCatalogMaterial = null;
+
+        // DOM References
+        const tableBody = document.getElementById('pallet-table-body');
+        const emptyState = document.getElementById('empty-state');
+        const headerCheckbox = document.getElementById('header-checkbox');
+        const showingCountEl = document.getElementById('showing-count');
+        const selectedCountEl = document.getElementById('selected-count');
+        const totalCountEl = document.getElementById('total-count');
+        const inputFrom = document.getElementById('filter-from');
+        const inputTo = document.getElementById('filter-to');
+        const inputSearch = document.getElementById('filter-search');
+        const clearSearchX = document.getElementById('clear-search-x');
+
+        // =========================================================================
+        // 2. FILTERING & RENDERING LOGIC
+        // =========================================================================
+        function getFilteredPallets() {
+            const fromNum = parseInt(filterFrom.replace(/\D/g, ''), 10);
+            const toNum = parseInt(filterTo.replace(/\D/g, ''), 10);
+            const query = filterSearch.trim().toLowerCase();
+
+            return pallets.filter(p => {
+                const pNum = p.id;
+                if (!isNaN(fromNum) && pNum < fromNum) return false;
+                if (!isNaN(toNum) && pNum > toNum) return false;
+
+                if (query) {
+                    const matchCode = p.code.toLowerCase().includes(query);
+                    const matchDesc = p.description.toLowerCase().includes(query);
+                    const matchPallet = `plt ${p.palletNo}`.includes(query);
+                    return matchCode || matchDesc || matchPallet;
+                }
+                return true;
+            });
+        }
+
+        function renderTable() {
+            const visiblePallets = getFilteredPallets();
+            tableBody.innerHTML = '';
+
+            // Update counts
+            showingCountEl.textContent = visiblePallets.length;
+            totalCountEl.textContent = pallets.length;
+
+            const totalSelected = pallets.filter(p => p.selected).length;
+            selectedCountEl.textContent = totalSelected;
+
+            // Update footer button states
+            const btnPrintSelected = document.getElementById('btn-print-selected');
+            const btnConfirm = document.getElementById('btn-confirm-selection');
+            const statusDot = document.getElementById('status-dot');
+
+            btnPrintSelected.disabled = totalSelected === 0;
+            btnConfirm.disabled = totalSelected === 0;
+            statusDot.className = totalSelected > 0 
+                ? 'w-2.5 h-2.5 rounded-full bg-blue-600 inline-block transition-colors'
+                : 'w-2.5 h-2.5 rounded-full bg-slate-300 inline-block transition-colors';
+
+            // Update header checkbox state (checked, indeterminate, or unchecked)
+            if (visiblePallets.length === 0) {
+                headerCheckbox.checked = false;
+                headerCheckbox.indeterminate = false;
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                const visibleSelectedCount = visiblePallets.filter(p => p.selected).length;
+                if (visibleSelectedCount === 0) {
+                    headerCheckbox.checked = false;
+                    headerCheckbox.indeterminate = false;
+                } else if (visibleSelectedCount === visiblePallets.length) {
+                    headerCheckbox.checked = true;
+                    headerCheckbox.indeterminate = false;
+                } else {
+                    headerCheckbox.checked = false;
+                    headerCheckbox.indeterminate = true;
+                }
+            }
+
+            // Render rows
+            visiblePallets.forEach(pallet => {
+                const tr = document.createElement('tr');
+                tr.className = `transition-colors hover:bg-slate-50/90 ${pallet.selected ? 'bg-blue-50/35' : 'bg-white'}`;
+
+                tr.innerHTML = `
+                    <td class="py-3.5 pl-6 pr-3">
+                        <input 
+                            type="checkbox" 
+                            ${pallet.selected ? 'checked' : ''} 
+                            onchange="togglePalletSelection(${pallet.id})"
+                            class="custom-checkbox"
+                            aria-label="Select PLT ${pallet.palletNo}"
+                        />
+                    </td>
+                    <td class="py-3.5 px-3 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono bg-slate-100/90 border border-slate-200/70 text-slate-600">
+                            <span class="text-slate-400 mr-1">PLT</span>
+                            <strong class="font-bold text-slate-800">${pallet.palletNo}</strong>
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-3 whitespace-nowrap">
+                        <span class="font-mono font-bold text-[13px] text-slate-800 tracking-tight">
+                            ${pallet.code}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-3 text-[13.5px] text-slate-700 leading-snug">
+                        ${pallet.description}
+                    </td>
+                    <td class="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-2">
+                            <button 
+                                onclick="openReassignModal(${pallet.id})"
+                                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                                title="Reassign Material"
+                            >
+                                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-slate-400"></i>
+                                <span>Material</span>
+                            </button>
+                            <button 
+                                onclick="openPrintModalForSingle(${pallet.id})"
+                                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                                title="Print Pallet Label"
+                            >
+                                <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400"></i>
+                                <span>Print</span>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Re-initialize Lucide icons for newly injected DOM nodes
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 3. SELECTION & FILTER EVENT HANDLERS
+        // =========================================================================
+        function togglePalletSelection(id) {
+            const target = pallets.find(p => p.id === id);
+            if (target) {
+                target.selected = !target.selected;
+                renderTable();
+            }
+        }
+
+        function toggleHeaderCheckbox(checkbox) {
+            const visible = getFilteredPallets();
+            const shouldSelect = checkbox.checked;
+            visible.forEach(vp => {
+                const actual = pallets.find(p => p.id === vp.id);
+                if (actual) actual.selected = shouldSelect;
+            });
+            renderTable();
+        }
+
+        function selectAllVisible() {
+            const visible = getFilteredPallets();
+            visible.forEach(vp => {
+                const actual = pallets.find(p => p.id === vp.id);
+                if (actual) actual.selected = true;
+            });
+            renderTable();
+            showToast(`Selected ${visible.length} visible pallets`);
+        }
+
+        function deselectAllVisible() {
+            const visible = getFilteredPallets();
+            visible.forEach(vp => {
+                const actual = pallets.find(p => p.id === vp.id);
+                if (actual) actual.selected = false;
+            });
+            renderTable();
+            showToast('Cleared selection for visible pallets');
+        }
+
+        function resetAllFilters() {
+            filterFrom = '0001';
+            filterTo = '0014';
+            filterSearch = '';
+            inputFrom.value = '0001';
+            inputTo.value = '0014';
+            inputSearch.value = '';
+            clearSearchX.classList.add('hidden');
+            renderTable();
+            showToast('Filters reset to default range (0001 - 0014)');
+        }
+
+        function clearSearchInput() {
+            filterSearch = '';
+            inputSearch.value = '';
+            clearSearchX.classList.add('hidden');
+            renderTable();
+        }
+
+        inputFrom.addEventListener('input', (e) => {
+            filterFrom = e.target.value;
+            renderTable();
+        });
+
+        inputTo.addEventListener('input', (e) => {
+            filterTo = e.target.value;
+            renderTable();
+        });
+
+        inputSearch.addEventListener('input', (e) => {
+            filterSearch = e.target.value;
+            if (filterSearch.length > 0) {
+                clearSearchX.classList.remove('hidden');
+            } else {
+                clearSearchX.classList.add('hidden');
+            }
+            renderTable();
+        });
+
+        // =========================================================================
+        // 4. REASSIGN MATERIAL MODAL LOGIC
+        // =========================================================================
+        function openReassignModal(palletId) {
+            activeReassignPalletId = palletId;
+            const pallet = pallets.find(p => p.id === palletId);
+            if (!pallet) return;
+
+            document.getElementById('reassign-pallet-label').textContent = `PLT ${pallet.palletNo}`;
+            document.getElementById('custom-mat-code').value = '';
+            document.getElementById('custom-mat-desc').value = '';
+            selectedCatalogMaterial = { code: pallet.code, description: pallet.description };
+
+            renderCatalogList(pallet.code);
+            document.getElementById('reassign-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderCatalogList(currentCode) {
+            const listEl = document.getElementById('catalog-list');
+            listEl.innerHTML = '';
+
+            materialCatalog.forEach(item => {
+                const isSelected = selectedCatalogMaterial && selectedCatalogMaterial.code === item.code;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full text-left px-3.5 py-2.5 flex items-start justify-between gap-3 transition-colors cursor-pointer ${
+                    isSelected ? 'bg-blue-50/80 text-blue-900' : 'hover:bg-slate-50 text-slate-700'
+                }`;
+                btn.onclick = () => {
+                    selectedCatalogMaterial = item;
+                    document.getElementById('custom-mat-code').value = '';
+                    document.getElementById('custom-mat-desc').value = '';
+                    renderCatalogList(item.code);
+                };
+                btn.innerHTML = `
+                    <div>
+                        <div class="font-mono text-xs font-bold ${isSelected ? 'text-blue-700' : 'text-slate-800'}">${item.code}</div>
+                        <div class="text-xs text-slate-600 mt-0.5">${item.description}</div>
+                    </div>
+                    ${isSelected ? '<span class="text-blue-600 font-bold text-xs mt-0.5">✓</span>' : ''}
+                `;
+                listEl.appendChild(btn);
+            });
+        }
+
+        function closeReassignModal() {
+            document.getElementById('reassign-modal').classList.add('hidden');
+            activeReassignPalletId = null;
+        }
+
+        function saveMaterialReassignment() {
+            const pallet = pallets.find(p => p.id === activeReassignPalletId);
+            if (!pallet) return;
+
+            const customCode = document.getElementById('custom-mat-code').value.trim();
+            const customDesc = document.getElementById('custom-mat-desc').value.trim();
+
+            if (customCode && customDesc) {
+                pallet.code = customCode;
+                pallet.description = customDesc;
+            } else if (selectedCatalogMaterial) {
+                pallet.code = selectedCatalogMaterial.code;
+                pallet.description = selectedCatalogMaterial.description;
+            }
+
+            closeReassignModal();
+            renderTable();
+            showToast(`Updated PLT ${pallet.palletNo} → ${pallet.code}`);
+        }
+
+        // =========================================================================
+        // 5. PRINT LABEL PREVIEW LOGIC
+        // =========================================================================
+        function openPrintModalForSingle(palletId) {
+            const pallet = pallets.find(p => p.id === palletId);
+            if (!pallet) return;
+            renderPrintLabels([pallet]);
+        }
+
+        function openPrintModalForSelected() {
+            const selected = pallets.filter(p => p.selected);
+            if (selected.length === 0) return;
+            renderPrintLabels(selected);
+        }
+
+        function renderPrintLabels(targetPallets) {
+            const container = document.getElementById('print-labels-container');
+            const subtitle = document.getElementById('print-modal-subtitle');
+            subtitle.textContent = `${targetPallets.length} Logistics Label${targetPallets.length > 1 ? 's' : ''} Ready (100×150mm)`;
+
+            container.innerHTML = targetPallets.map(p => `
+                <div class="bg-white border-2 border-slate-800 rounded-lg p-4 shadow-xs font-mono text-slate-900">
+                    <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2 mb-2.5">
+                        <div>
+                            <div class="text-[10px] uppercase tracking-widest text-slate-500">BATCH NO.</div>
+                            <div class="text-sm font-bold">#04821</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] uppercase tracking-widest text-slate-500">PALLET ID</div>
+                            <div class="text-lg font-extrabold">PLT ${p.palletNo}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="text-[10px] uppercase text-slate-500">MATERIAL CODE</div>
+                        <div class="text-base font-bold tracking-wide">${p.code}</div>
+                        <div class="font-sans text-xs font-semibold text-slate-700 mt-1">${p.description}</div>
+                    </div>
+                    <!-- Simulated GS1-128 Barcode -->
+                    <div class="pt-2 border-t border-dashed border-slate-300 flex flex-col items-center">
+                        <div class="w-full h-9 bg-[repeating-linear-gradient(90deg,#0f172a,#0f172a_2px,transparent_2px,transparent_4px,#0f172a_4px,#0f172a_7px,transparent_7px,transparent_9px)]"></div>
+                        <div class="text-[10px] tracking-[0.22em] mt-1 text-slate-600">(00) 35401204821${p.palletNo}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('print-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePrintModal() {
+            document.getElementById('print-modal').classList.add('hidden');
+        }
+
+        function triggerSpoolerPrint() {
+            closePrintModal();
+            showToast('Labels sent to warehouse Zebra ZT411 printer');
+        }
+
+        // =========================================================================
+        // 6. CONFIRM SELECTION & CLOSE HANDLERS
+        // =========================================================================
+        function openConfirmModal() {
+            const selected = pallets.filter(p => p.selected);
+            if (selected.length === 0) return;
+
+            document.getElementById('confirm-count-text').textContent = selected.length;
+            const listEl = document.getElementById('confirm-summary-list');
+            listEl.innerHTML = selected.map(p => `
+                <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/60 last:border-none last:pb-0">
+                    <span class="font-mono font-bold text-slate-800 shrink-0">PLT ${p.palletNo}</span>
+                    <span class="font-mono text-blue-600 font-semibold shrink-0">${p.code}</span>
+                    <span class="text-slate-500 truncate">${p.description}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            showToast('Batch #04821 assignments saved');
+        }
+
+        function handleCloseModal() {
+            // Subtle bounce/feedback instead of destroying the demo preview
+            const modal = document.getElementById('main-modal');
+            modal.classList.add('scale-[0.99]', 'opacity-90');
+            setTimeout(() => {
+                modal.classList.remove('scale-[0.99]', 'opacity-90');
+            }, 150);
+            showToast('Modal close triggered (interactive preview active)');
+        }
+
+        // =========================================================================
+        // 7. TOAST UTILITY
+        // =========================================================================
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+
+            toast.classList.remove('translate-y-16', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-16', 'opacity-0');
+            }, 3000);
+        }
+
+        // Initialize application
+        window.addEventListener('DOMContentLoaded', () => {
+            renderTable();
+        });
+    </script>
+</body>
+</html>
